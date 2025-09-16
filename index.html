@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mortgage Loan Application</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+  <div id="app" class="w-full max-w-2xl bg-white rounded-2xl shadow-lg p-6">
+    <h1 class="text-2xl font-bold mb-4">Mortgage Application <span id="stepLabel">1</span>/4</h1>
+    
+    <div id="stepContent" class="space-y-4"></div>
+
+    <div class="flex justify-between pt-6">
+      <button id="backBtn" class="hidden px-4 py-2 rounded-lg border">Back</button>
+      <button id="nextBtn" class="px-4 py-2 rounded-lg bg-blue-600 text-white">Next</button>
+    </div>
+  </div>
+
+  <script>
+    // ✅ Supabase connection
+    const SUPABASE_URL = "https://nivtwavirfoveklaafeh.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5pdnR3YXZpcmZvdmVrbGFhZmVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc5ODI2MjcsImV4cCI6MjA3MzU1ODYyN30.uI_0KWJkwTwxqpPV6f3bhfXf1MpJBHp_eHiZEadQ5GM";
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // Store application data
+    const formData = {
+      firstName: "",
+      lastName: "",
+      email: "",
+      phone: "",
+      address: "",
+      propertyType: "",
+      value: "",
+      amount: "",
+      term: "",
+      income: ""
+    };
+
+    // Form steps
+    const steps = [
+      () => `
+        <h2 class="text-xl font-semibold">Personal Information</h2>
+        <label class="block">First Name <input id="firstName" value="${formData.firstName}" type="text" class="w-full border rounded p-2 mt-1" required></label>
+        <label class="block">Last Name <input id="lastName" value="${formData.lastName}" type="text" class="w-full border rounded p-2 mt-1" required></label>
+        <label class="block">Email <input id="email" value="${formData.email}" type="email" class="w-full border rounded p-2 mt-1" required></label>
+        <label class="block">Phone <input id="phone" value="${formData.phone}" type="tel" class="w-full border rounded p-2 mt-1" required></label>
+      `,
+      () => `
+        <h2 class="text-xl font-semibold">Property Information</h2>
+        <label class="block">Address <input id="address" value="${formData.address}" type="text" class="w-full border rounded p-2 mt-1" required></label>
+        <label class="block">Property Type 
+          <select id="propertyType" class="w-full border rounded p-2 mt-1" required>
+            <option value="">Select...</option>
+            <option value="house" ${formData.propertyType==='house'?'selected':''}>House</option>
+            <option value="apartment" ${formData.propertyType==='apartment'?'selected':''}>Apartment</option>
+          </select>
+        </label>
+        <label class="block">Property Value <input id="value" value="${formData.value}" type="number" class="w-full border rounded p-2 mt-1" required></label>
+      `,
+      () => `
+        <h2 class="text-xl font-semibold">Loan Details</h2>
+        <label class="block">Loan Amount <input id="amount" value="${formData.amount}" type="number" class="w-full border rounded p-2 mt-1" required></label>
+        <label class="block">Term (years) <input id="term" value="${formData.term}" type="number" class="w-full border rounded p-2 mt-1" required></label>
+      `,
+      () => `
+        <h2 class="text-xl font-semibold">Financial Information</h2>
+        <label class="block">Annual Income <input id="income" value="${formData.income}" type="number" class="w-full border rounded p-2 mt-1" required></label>
+        <p class="mt-4 text-gray-600">Review your information before submitting.</p>
+      `
+    ];
+
+    let currentStep = 0;
+    const stepContent = document.getElementById('stepContent');
+    const stepLabel = document.getElementById('stepLabel');
+    const backBtn = document.getElementById('backBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    function renderStep() {
+      stepContent.innerHTML = steps[currentStep]();
+      stepLabel.textContent = `${currentStep + 1}`;
+      backBtn.classList.toggle('hidden', currentStep === 0);
+      nextBtn.textContent = currentStep === steps.length - 1 ? 'Submit' : 'Next';
+    }
+
+    function saveData() {
+      formData.firstName = document.getElementById('firstName')?.value || formData.firstName;
+      formData.lastName = document.getElementById('lastName')?.value || formData.lastName;
+      formData.email = document.getElementById('email')?.value || formData.email;
+      formData.phone = document.getElementById('phone')?.value || formData.phone;
+      formData.address = document.getElementById('address')?.value || formData.address;
+      formData.propertyType = document.getElementById('propertyType')?.value || formData.propertyType;
+      formData.value = document.getElementById('value')?.value || formData.value;
+      formData.amount = document.getElementById('amount')?.value || formData.amount;
+      formData.term = document.getElementById('term')?.value || formData.term;
+      formData.income = document.getElementById('income')?.value || formData.income;
+    }
+
+    nextBtn.addEventListener('click', async () => {
+      saveData();
+      if (currentStep < steps.length - 1) {
+        currentStep++;
+        renderStep();
+      } else {
+        // ✅ Submit to Supabase
+        const { data, error } = await supabase.from("applications").insert([formData]);
+        if (error) {
+          alert("❌ Error: " + error.message);
+          console.error(error);
+        } else {
+          alert("✅ Application submitted successfully!");
+          console.log("Saved:", data);
+        }
+      }
+    });
+
+    backBtn.addEventListener('click', () => {
+      saveData();
+      if (currentStep > 0) {
+        currentStep--;
+        renderStep();
+      }
+    });
+
+    renderStep();
+  </script>
+</body>
+</html>
