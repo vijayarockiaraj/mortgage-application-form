@@ -26,7 +26,6 @@
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5pdnR3YXZpcmZvdmVrbGFhZmVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc5ODI2MjcsImV4cCI6MjA3MzU1ODYyN30.uI_0KWJkwTwxqpPV6f3bhfXf1MpJBHp_eHiZEadQ5GM";
     const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // Store application data
     const formData = {
       firstName: "",
       lastName: "",
@@ -40,7 +39,6 @@
       income: ""
     };
 
-    // Form steps
     const steps = [
       () => `
         <h2 class="text-xl font-semibold">Personal Information</h2>
@@ -55,7 +53,9 @@
         <label class="block">Property Type 
           <select id="propertyType" class="w-full border rounded p-2 mt-1" required>
             <option value="">Select...</option>
-            <option value="house" ${formData.propertyType==='house'?'selected':''}>House</option>
+            <option value="single-family-home" ${formData.propertyType==='single-family-home'?'selected':''}>Single-family home</option>
+            <option value="condo" ${formData.propertyType==='condo'?'selected':''}>Condo</option>
+            <option value="townhouse" ${formData.propertyType==='townhouse'?'selected':''}>Townhouse</option>
             <option value="apartment" ${formData.propertyType==='apartment'?'selected':''}>Apartment</option>
           </select>
         </label>
@@ -105,7 +105,7 @@
         currentStep++;
         renderStep();
       } else {
-        // ✅ Submit to Supabase
+        // Submit to Supabase
         const { data, error } = await supabase.from("applications").insert([formData]);
         if (error) {
           alert("❌ Error: " + error.message);
