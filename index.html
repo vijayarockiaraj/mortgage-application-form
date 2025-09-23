@@ -104,23 +104,32 @@
     function validateStep() {
       const inputs = stepContent.querySelectorAll('input, select');
       const invalidFields = [];
+
       inputs.forEach(input => {
         if (!input.checkValidity()) {
-          const label = input.closest('label').innerText.replace('*', '');
-          invalidFields.push(label);
+          let labelText = input.closest('label')?.innerText || input.id;
+          let reason = '';
+          if (input.validity.valueMissing) reason = 'is required';
+          else if (input.validity.typeMismatch) reason = 'has invalid format';
+          else if (input.validity.patternMismatch) reason = 'has invalid format';
+          else if (input.validity.rangeUnderflow) reason = `must be at least ${input.min}`;
+          else if (input.validity.rangeOverflow) reason = `must be at most ${input.max}`;
+          invalidFields.push(`${labelText} ${reason}`.trim());
         }
       });
+
       if (invalidFields.length) {
-        pageError.textContent = `Please correct the following fields: ${invalidFields.join(', ')}`;
+        pageError.innerHTML = `Please correct the following fields:<br>- ${invalidFields.join('<br>- ')}`;
         return false;
       }
+
       pageError.textContent = '';
       return true;
     }
 
     nextBtn.addEventListener('click', async () => {
       saveData();
-      if (!validateStep()) return; // Stop if validation fails
+      if (!validateStep()) return;
 
       if (currentStep < steps.length - 1) {
         currentStep++;
