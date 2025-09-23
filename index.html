@@ -13,6 +13,7 @@
     <h1 class="text-2xl font-bold mb-4">Mortgage Application <span id="stepLabel">1</span>/4</h1>
     
     <div id="stepContent" class="space-y-4"></div>
+    <p id="pageError" class="text-red-500 mt-2"></p>
 
     <div class="flex justify-between pt-6">
       <button id="backBtn" class="hidden px-4 py-2 rounded-lg border">Back</button>
@@ -21,7 +22,6 @@
   </div>
 
   <script>
-    // ✅ Supabase connection
     const SUPABASE_URL = "https://nivtwavirfoveklaafeh.supabase.co";
     const SUPABASE_KEY = "YOUR_SUPABASE_KEY";
     const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -46,7 +46,6 @@
         <label class="block">Last Name <input id="lastName" value="${formData.lastName}" type="text" class="w-full border rounded p-2 mt-1" required></label>
         <label class="block">Email <input id="email" value="${formData.email}" type="email" class="w-full border rounded p-2 mt-1" required></label>
         <label class="block">Phone <input id="phone" value="${formData.phone}" type="tel" class="w-full border rounded p-2 mt-1" required pattern="^[0-9\\-\\+]{9,15}$" title="Enter a valid phone number"></label>
-        <p id="stepError" class="text-red-500 mt-1"></p>
       `,
       () => `
         <h2 class="text-xl font-semibold">Property Information</h2>
@@ -61,19 +60,16 @@
           </select>
         </label>
         <label class="block">Property Value <input id="value" value="${formData.value}" type="number" class="w-full border rounded p-2 mt-1" min="0" required></label>
-        <p id="stepError" class="text-red-500 mt-1"></p>
       `,
       () => `
         <h2 class="text-xl font-semibold">Loan Details</h2>
         <label class="block">Loan Amount <input id="amount" value="${formData.amount}" type="number" class="w-full border rounded p-2 mt-1" min="0" required></label>
         <label class="block">Term (years) <input id="term" value="${formData.term}" type="number" class="w-full border rounded p-2 mt-1" min="1" required></label>
-        <p id="stepError" class="text-red-500 mt-1"></p>
       `,
       () => `
         <h2 class="text-xl font-semibold">Financial Information</h2>
         <label class="block">Annual Income <input id="income" value="${formData.income}" type="number" class="w-full border rounded p-2 mt-1" min="0" required></label>
         <p class="mt-4 text-gray-600">Review your information before submitting.</p>
-        <p id="stepError" class="text-red-500 mt-1"></p>
       `
     ];
 
@@ -82,12 +78,14 @@
     const stepLabel = document.getElementById('stepLabel');
     const backBtn = document.getElementById('backBtn');
     const nextBtn = document.getElementById('nextBtn');
+    const pageError = document.getElementById('pageError');
 
     function renderStep() {
       stepContent.innerHTML = steps[currentStep]();
       stepLabel.textContent = `${currentStep + 1}`;
       backBtn.classList.toggle('hidden', currentStep === 0);
       nextBtn.textContent = currentStep === steps.length - 1 ? 'Submit' : 'Next';
+      pageError.textContent = '';
     }
 
     function saveData() {
@@ -105,18 +103,24 @@
 
     function validateStep() {
       const inputs = stepContent.querySelectorAll('input, select');
-      let valid = true;
+      const invalidFields = [];
       inputs.forEach(input => {
-        if (!input.checkValidity()) valid = false;
+        if (!input.checkValidity()) {
+          const label = input.closest('label').innerText.replace('*', '');
+          invalidFields.push(label);
+        }
       });
-      const errorElem = document.getElementById('stepError');
-      errorElem.textContent = valid ? '' : 'Please fill out all required fields correctly.';
-      return valid;
+      if (invalidFields.length) {
+        pageError.textContent = `Please correct the following fields: ${invalidFields.join(', ')}`;
+        return false;
+      }
+      pageError.textContent = '';
+      return true;
     }
 
     nextBtn.addEventListener('click', async () => {
       saveData();
-      if (!validateStep()) return;
+      if (!validateStep()) return; // Stop if validation fails
 
       if (currentStep < steps.length - 1) {
         currentStep++;
@@ -128,7 +132,7 @@
           alert("✅ Application submitted successfully!");
           console.log("Saved:", data);
         } catch (err) {
-          alert("❌ Submission Error: " + err.message);
+          pageError.textContent = `❌ Submission Error: ${err.message}`;
           console.error(err);
         }
       }
