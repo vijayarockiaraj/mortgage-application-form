@@ -23,7 +23,7 @@
   <script>
     // ✅ Supabase connection
     const SUPABASE_URL = "https://nivtwavirfoveklaafeh.supabase.co";
-    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5pdnR3YXZpcmZvdmVrbGFhZmVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc5ODI2MjcsImV4cCI6MjA3MzU1ODYyN30.uI_0KWJkwTwxqpPV6f3bhfXf1MpJBHp_eHiZEadQ5GM";
+    const SUPABASE_KEY = "YOUR_SUPABASE_KEY";
     const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const formData = {
@@ -45,7 +45,8 @@
         <label class="block">First Name <input id="firstName" value="${formData.firstName}" type="text" class="w-full border rounded p-2 mt-1" required></label>
         <label class="block">Last Name <input id="lastName" value="${formData.lastName}" type="text" class="w-full border rounded p-2 mt-1" required></label>
         <label class="block">Email <input id="email" value="${formData.email}" type="email" class="w-full border rounded p-2 mt-1" required></label>
-        <label class="block">Phone <input id="phone" value="${formData.phone}" type="tel" class="w-full border rounded p-2 mt-1" required></label>
+        <label class="block">Phone <input id="phone" value="${formData.phone}" type="tel" class="w-full border rounded p-2 mt-1" required pattern="^[0-9\\-\\+]{9,15}$" title="Enter a valid phone number"></label>
+        <p id="stepError" class="text-red-500 mt-1"></p>
       `,
       () => `
         <h2 class="text-xl font-semibold">Property Information</h2>
@@ -59,17 +60,20 @@
             <option value="apartment" ${formData.propertyType==='apartment'?'selected':''}>Apartment</option>
           </select>
         </label>
-        <label class="block">Property Value <input id="value" value="${formData.value}" type="number" class="w-full border rounded p-2 mt-1" required></label>
+        <label class="block">Property Value <input id="value" value="${formData.value}" type="number" class="w-full border rounded p-2 mt-1" min="0" required></label>
+        <p id="stepError" class="text-red-500 mt-1"></p>
       `,
       () => `
         <h2 class="text-xl font-semibold">Loan Details</h2>
-        <label class="block">Loan Amount <input id="amount" value="${formData.amount}" type="number" class="w-full border rounded p-2 mt-1" required></label>
-        <label class="block">Term (years) <input id="term" value="${formData.term}" type="number" class="w-full border rounded p-2 mt-1" required></label>
+        <label class="block">Loan Amount <input id="amount" value="${formData.amount}" type="number" class="w-full border rounded p-2 mt-1" min="0" required></label>
+        <label class="block">Term (years) <input id="term" value="${formData.term}" type="number" class="w-full border rounded p-2 mt-1" min="1" required></label>
+        <p id="stepError" class="text-red-500 mt-1"></p>
       `,
       () => `
         <h2 class="text-xl font-semibold">Financial Information</h2>
-        <label class="block">Annual Income <input id="income" value="${formData.income}" type="number" class="w-full border rounded p-2 mt-1" required></label>
+        <label class="block">Annual Income <input id="income" value="${formData.income}" type="number" class="w-full border rounded p-2 mt-1" min="0" required></label>
         <p class="mt-4 text-gray-600">Review your information before submitting.</p>
+        <p id="stepError" class="text-red-500 mt-1"></p>
       `
     ];
 
@@ -99,20 +103,33 @@
       formData.income = document.getElementById('income')?.value || formData.income;
     }
 
+    function validateStep() {
+      const inputs = stepContent.querySelectorAll('input, select');
+      let valid = true;
+      inputs.forEach(input => {
+        if (!input.checkValidity()) valid = false;
+      });
+      const errorElem = document.getElementById('stepError');
+      errorElem.textContent = valid ? '' : 'Please fill out all required fields correctly.';
+      return valid;
+    }
+
     nextBtn.addEventListener('click', async () => {
       saveData();
+      if (!validateStep()) return;
+
       if (currentStep < steps.length - 1) {
         currentStep++;
         renderStep();
       } else {
-        // Submit to Supabase
-        const { data, error } = await supabase.from("applications").insert([formData]);
-        if (error) {
-          alert("❌ Error: " + error.message);
-          console.error(error);
-        } else {
+        try {
+          const { data, error } = await supabase.from("applications").insert([formData]);
+          if (error) throw error;
           alert("✅ Application submitted successfully!");
           console.log("Saved:", data);
+        } catch (err) {
+          alert("❌ Submission Error: " + err.message);
+          console.error(err);
         }
       }
     });
